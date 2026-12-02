@@ -37,6 +37,7 @@ FOLDER = DATA_DIR / "nass_yields"
 YEARS = range(2021, 2026)
 OPACITY = 0.7     # how solid the counties are over the base map, like the other layers
 GRID = 0.01       # round shape coordinates to 0.01° (about 1 km), as fine as the 1:20m shapes and keeps the page light
+FEW_STATES = 3    # with county yields in this many states or fewer, the colour key names them (see coverage_note)
 
 # The same for every crop: one yield per county and year, for the whole year, all farming practices together
 COMMON = {"source_desc": "SURVEY", "statisticcat_desc": "YIELD", "agg_level_desc": "COUNTY", "freq_desc": "ANNUAL",
@@ -178,11 +179,33 @@ def no_data_note() -> str:
             'border: 1px dashed #8c8c8c;"></span>No county yield published</div>')
 
 
+def coverage_note(df: pd.DataFrame) -> str:
+    """A line under the colour key naming the states with county yields, when there are only a few. Other states
+    grow the crop too, but NASS only publishes a state total for them, so without this the map suggests the crop
+    isn't grown there. Empty when there are more than FEW_STATES states."""
+    years = df.groupby("state")["year"].agg(["min", "max"])
+    if len(years) > FEW_STATES:
+        return ""
+    names = []
+    for state, first, last in years.itertuples():
+        if (first, last) == (YEARS[0], YEARS[-1]):
+            names.append(state)
+        elif first == YEARS[0]:
+            names.append(f"{state} (to {last})")
+        elif last == YEARS[-1]:
+            names.append(f"{state} (from {first})")
+        else:
+            names.append(f"{state} ({first}–{last})")
+    states = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+    return (f'<div style="font-size: 11px; margin: 1px 0 3px; max-width: 220px;">NASS publishes county yields '
+            f'for {states} only. Other growing states only have a state total, not shown.</div>')
+
+
 def add_to_map(m: folium.Map, show: bool) -> None:
     period = f"{YEARS[0]}–{YEARS[-1]}"
-    averages = {}
+    yields, averages = {}, {}
     for crop in CROPS:
-        df = load(crop)
+        yields[crop.id] = df = load(crop)
         averages[crop.id] = df.groupby("fips").agg(mean=("yield", "mean"), years=("year", "nunique"))
 
     # One set of shapes for all crops: every county in the states where any of the crops has a yield
@@ -221,7 +244,7 @@ def add_to_map(m: folium.Map, show: bool) -> None:
         layer.add_to(m)
         cmap, vmin, vmax = scales[crop.id]
         key = colour_key(cmap, vmin, vmax, f"{crop.name} yield, {period} average ({unit})", OPACITY)
-        ColourKey(layer, key + no_data_note()).add_to(m)
+        ColourKey(layer, key + no_data_note() + coverage_note(yields[crop.id])).add_to(m)
 
 
 SOURCE = Source(
@@ -247,6 +270,12 @@ SOURCE = Source(
         "from 1,814 counties in 1975 to 226 in 2025, with only 8 in 2024 (checked in November 2026). That's why "
         "the map shows a 2021–2025 average: a single year would show only a handful of counties for canola and "
         "sunflower. County figures for sunflower of all types together stopped after 2008. "
+        "It also means few states: for 2021–2025, county yields exist only for North Dakota (oil sunflower) and "
+        "North Dakota and Montana (canola, Montana up to 2024). Sunflower county estimates were cut from the 2019 "
+        "crop year, when the cooperative agreement with USDA's Risk Management Agency that partly paid for the "
+        "county surveys was not renewed; only North Dakota's came back. States such as South Dakota, Minnesota, "
+        "Kansas and Texas (sunflower) or Minnesota, Washington and Oklahoma (canola) still have state yields, but "
+        "they aren't on the map, and the colour key says which states are shown. "
         "Values are text in the API: numbers have commas, and withheld or missing values are codes such as (D) "
         "or (NA)."
     ),
