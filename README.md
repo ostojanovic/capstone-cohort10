@@ -77,9 +77,10 @@ python -m ipykernel install --user --name capstone-cohort10 --display-name "Pyth
 The last command registers the environment as a Jupyter kernel. Quarto uses it to run the pages, and you
 can select it in JupyterLab or VS Code. You only need to run it once.
 
-Some data sources need a free login (for example NASA Earthdata, which we access with `earthaccess`).
+Some data sources need a free login or key of your own (NASA Earthdata, which we access with `earthaccess`, and
+the USDA NASS Quick Stats API for crop yields).
 Copy `.env.example` to `.env` and fill in your logins. Git ignores `.env`, so it is never committed.
-See [CONTRIBUTING.md, section 2.4](CONTRIBUTING.md#24-add-your-logins-only-for-nasa-data).
+See [CONTRIBUTING.md, section 2.4](CONTRIBUTING.md#24-add-your-logins-only-for-nasa-data-and-crop-yields).
 
 If `environment.yml` changes later, update your environment with:
 

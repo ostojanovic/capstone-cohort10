@@ -70,13 +70,17 @@ The last line lets Quarto and Jupyter use it.
 
 > Every time you open a new terminal, run `conda activate capstone-cohort10` first.
 
-### 2.4 Add your logins (only for NASA data)
+### 2.4 Add your logins (only for NASA data and crop yields)
 
-Logins live in a file called `.env`, which Git ignores, so passwords never end up on GitHub.
+Logins live in a file called `.env`, which Git ignores, so passwords never end up on GitHub. Everyone uses
+their own: logins and keys are personal, so don't share yours or ask for someone else's.
 
-1. Create a free NASA Earthdata account at <https://urs.earthdata.nasa.gov/users/new>.
-2. Run `cp .env.example .env`, open `.env` and fill in `EARTHDATA_USERNAME` and `EARTHDATA_PASSWORD`.
-3. Check it with `python -m capstone.earthdata`. It should print `Earthdata login works.`
+1. Run `cp .env.example .env`.
+2. **NASA Earthdata** (NASA data): create a free account at <https://urs.earthdata.nasa.gov/users/new>, then
+   fill in `EARTHDATA_USERNAME` and `EARTHDATA_PASSWORD` in `.env`. Check it with `python -m capstone.earthdata`.
+   It should print `Earthdata login works.`
+3. **USDA NASS Quick Stats** (crop yields on the Agriculture map): request a free key at
+   <https://quickstats.nass.usda.gov/api>. It is sent to you by email. Put it in `.env` as `QUICKSTATS_API_KEY`.
 
 > ⚠️ Never commit `.env` and never put passwords in code or notebooks. When a new data source needs a key,
 > add its variable name (without the value) to `.env.example`.
